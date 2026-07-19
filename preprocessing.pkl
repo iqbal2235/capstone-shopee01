@@ -1,0 +1,163 @@
+# 🛍️ Analisis Sentimen Ulasan Aplikasi Shopee
+
+Capstone Project — Ujian Akhir Semester Mata Kuliah **Pembelajaran Mesin**,
+Fakultas Ilmu Komputer, Universitas Dian Nuswantoro.
+
+Proyek ini membangun pipeline Machine Learning end-to-end untuk
+mengklasifikasikan **sentimen ulasan pengguna aplikasi Shopee** (positif /
+negatif) berdasarkan teks ulasan, mulai dari eksplorasi data, preprocessing,
+pemodelan, evaluasi, hingga deployment aplikasi interaktif dengan Streamlit.
+
+## 📌 Problem Statement
+
+Ulasan pengguna di Play Store adalah sumber umpan balik yang sangat besar
+namun sulit dipantau secara manual. Proyek ini membangun model klasifikasi
+sentimen otomatis agar tim produk/customer service dapat:
+- Memantau proporsi ulasan positif vs negatif dari waktu ke waktu.
+- Memprioritaskan ulasan negatif untuk ditindaklanjuti lebih cepat (triase).
+- Memahami topik/kata kunci apa yang paling sering memicu keluhan.
+
+**Metrik kesuksesan**: F1-Score dan ROC-AUC pada data test, karena
+distribusi kelas tidak seimbang (positif > negatif) sehingga accuracy saja
+tidak cukup representatif.
+
+## 📊 Dataset
+
+- **Sumber**: ulasan pengguna aplikasi Shopee dari Google Play Store
+  (`data/raw/shopee_ulasan.csv`).
+- **Jumlah**: 2.937 baris (setelah pembersihan: duplikat & missing value
+  dihapus).
+- **Kolom**: `user`, `ulasan` (teks review), `rating` (1–5),
+  `label` (`positif`/`negatif`), `tanggal`.
+- **Distribusi label**: 1.895 positif vs 1.042 negatif (imbalance moderat,
+  ditangani dengan `class_weight="balanced"` pada model linear/tree).
+
+## 🧠 Model & Hasil
+
+Tiga model dibandingkan dengan TF-IDF (unigram+bigram, 5.000 fitur) sebagai
+representasi teks, masing-masing di-tuning dengan `GridSearchCV`:
+
+| Model | Accuracy | Precision | Recall | F1-Score | ROC-AUC |
+|---|---|---|---|---|---|
+| Logistic Regression | 0.846 | 0.900 | 0.856 | 0.878 | 0.919 |
+| **Naive Bayes (terbaik)** | 0.855 | 0.899 | 0.874 | **0.886** | 0.930 |
+| Random Forest | 0.825 | 0.849 | 0.888 | 0.868 | 0.902 |
+
+*(Angka pada data validasi — lihat `models/model_comparison.md` yang selalu
+regenerate otomatis. Jika `xgboost` terinstall, model ke-4 XGBoost akan ikut
+dibandingkan secara otomatis oleh `src/train_model.py`.)*
+
+**Performa final model terbaik di data TEST** (belum pernah dilihat model):
+Accuracy **0.857**, F1-Score **0.888**, ROC-AUC **0.921**
+(lihat `reports/test_metrics.json`, `reports/confusion_matrix.png`,
+`reports/roc_curve.png`).
+
+## 📁 Struktur Repository
+
+```
+capstone-shopee-sentiment/
+├── data/
+│   ├── raw/                  # Data mentah (shopee_ulasan.csv)
+│   ├── processed/            # Hasil cleaning + split train/val/test
+│   └── external/             # (opsional) data referensi tambahan
+├── notebooks/
+│   ├── 01_eda.ipynb          # EDA & preprocessing
+│   ├── 02_modeling.ipynb     # Training & tuning model
+│   └── 03_interpretation.ipynb  # Feature importance, LIME, SHAP
+├── src/
+│   ├── utils.py              # Text cleaning & helper functions
+│   ├── data_preprocessing.py # Pipeline cleaning + split data
+│   ├── train_model.py        # Training, tuning, pemilihan model terbaik
+│   └── evaluate_model.py     # Evaluasi final di data test + plot
+├── models/
+│   ├── best_model.pkl        # Model terbaik (sudah dilatih)
+│   ├── preprocessing.pkl     # TF-IDF vectorizer
+│   ├── model_results.json    # Detail metrik semua model
+│   └── model_comparison.md   # Tabel perbandingan model
+├── app/
+│   └── app.py                # Aplikasi Streamlit (5 halaman)
+├── reports/
+│   ├── test_metrics.json
+│   ├── confusion_matrix.png
+│   └── roc_curve.png
+├── requirements.txt
+├── .gitignore
+└── README.md
+```
+
+## 🚀 Cara Menjalankan Lokal
+
+Ada 2 file requirements:
+- **`requirements.txt`** — cukup untuk **menjalankan aplikasi Streamlit**
+  (dipakai juga oleh Streamlit Cloud saat deploy).
+- **`requirements-dev.txt`** — tambahan untuk **retraining/eksperimen
+  lokal** (seaborn, plotly, xgboost, shap, lime, jupyter). Tidak perlu
+  di-install di Streamlit Cloud.
+
+```bash
+# 1. Buat virtual environment (opsional tapi disarankan)
+python -m venv venv
+source venv/bin/activate      # Windows: venv\Scripts\activate
+
+# 2. Install dependencies untuk menjalankan aplikasi
+pip install -r requirements.txt
+
+# 2b. (Opsional) kalau mau retraining/buka notebook, install juga:
+pip install -r requirements-dev.txt
+
+# 3. (Opsional) Jalankan ulang pipeline dari awal
+python src/data_preprocessing.py
+python src/train_model.py
+python src/evaluate_model.py
+
+# 4. Jalankan aplikasi Streamlit
+streamlit run app/app.py
+```
+
+Model yang sudah dilatih (`models/best_model.pkl` & `preprocessing.pkl`)
+sudah disertakan di repo ini, jadi langkah 3 **tidak wajib** dijalankan
+ulang — aplikasi Streamlit langsung bisa dipakai setelah `pip install`.
+
+## ☁️ Deploy ke Streamlit Community Cloud
+
+1. Push repository ini ke akun GitHub kamu (pastikan **public**).
+2. Buka [streamlit.io/cloud](https://streamlit.io/cloud) → **New app**.
+3. Pilih repo ini, isi:
+   - **Main file path**: `app/app.py`
+   - **Python version**: 3.10 atau 3.11
+4. Klik **Deploy** — Streamlit Cloud akan otomatis `pip install -r requirements.txt`.
+5. Setelah selesai, salin link deployment untuk dilampirkan di laporan/soal 4.
+
+> Catatan: pastikan file `models/best_model.pkl` dan `models/preprocessing.pkl`
+> ikut ter-push ke GitHub (jangan dimasukkan ke `.gitignore`), karena
+> Streamlit Cloud tidak menjalankan `train_model.py` secara otomatis.
+
+## 🧩 Fitur Aplikasi Streamlit
+
+1. **Dashboard EDA** — distribusi label & rating, word cloud, kata paling
+   sering muncul, 5 insight utama.
+2. **Model Demo** — input teks ulasan bebas → prediksi sentimen +
+   confidence score.
+3. **Evaluasi Model** — tabel perbandingan semua model, metrik final model
+   terbaik di data test, confusion matrix, ROC curve.
+4. **Interpretasi Hasil** — kata-kata paling berpengaruh terhadap
+   prediksi (global), penjelasan LIME per-instance (opsional), insight bisnis.
+5. **Dokumentasi** — ringkasan dataset, metodologi, dan cara pemakaian.
+
+## 📝 Yang Masih Perlu Kamu Lengkapi (Soal 5)
+
+Repo ini sudah lengkap untuk **Soal 1–4** (problem statement, EDA, modeling,
+deployment). Untuk **Soal 5 (Dokumentasi & Presentasi, 15%)**, kamu masih
+perlu menambahkan:
+- [ ] Laporan teknis lengkap dalam format PDF/DOCX (draf outline ada di
+      `reports/outline_laporan.md`).
+- [ ] Rekaman presentasi & upload ke YouTube (link ditambahkan ke README ini).
+- [ ] Isi bagian "Link Deployment" & "Link YouTube" di bawah setelah keduanya siap.
+
+**Link Deployment Streamlit**: _(isi setelah deploy)_
+**Link Presentasi YouTube**: _(isi setelah upload)_
+
+## 👤 Author
+
+Dikerjakan untuk memenuhi Ujian Akhir Semester Genap 2025/2026,
+Mata Kuliah Pembelajaran Mesin — Universitas Dian Nuswantoro.

@@ -1,0 +1,61 @@
+"""
+data_preprocessing.py
+
+Menjalankan seluruh langkah preprocessing untuk dataset ulasan Shopee:
+1. Load & bersihkan data mentah (duplikat, missing value)
+2. Text cleaning + stopword removal
+3. Encoding label (positif=1, negatif=0)
+4. Split train/validation/test (70/15/15, stratified)
+5. Simpan hasil ke data/processed/
+
+Jalankan dari root repo:
+    python src/data_preprocessing.py
+"""
+
+import os
+import pandas as pd
+from sklearn.model_selection import train_test_split
+
+from utils import load_raw_data, preprocess_text
+
+RAW_PATH = "data/raw/shopee_ulasan.csv"
+OUT_DIR = "data/processed"
+
+
+def main():
+    os.makedirs(OUT_DIR, exist_ok=True)
+
+    print("[1/4] Memuat data mentah ...")
+    df = load_raw_data(RAW_PATH)
+    print(f"      Jumlah baris setelah drop duplikat/NA: {len(df)}")
+
+    print("[2/4] Membersihkan teks ulasan ...")
+    df["ulasan_bersih"] = df["ulasan"].apply(preprocess_text)
+    df["panjang_kata"] = df["ulasan_bersih"].apply(lambda x: len(x.split()))
+    df = df[df["panjang_kata"] > 0].reset_index(drop=True)
+
+    print("[3/4] Encoding label ...")
+    df["label_encoded"] = df["label"].map({"negatif": 0, "positif": 1})
+
+    print("[4/4] Membagi data train/validation/test (70/15/15) ...")
+    train_df, temp_df = train_test_split(
+        df, test_size=0.30, random_state=42, stratify=df["label_encoded"]
+    )
+    val_df, test_df = train_test_split(
+        temp_df, test_size=0.50, random_state=42, stratify=temp_df["label_encoded"]
+    )
+
+    train_df.to_csv(f"{OUT_DIR}/train.csv", index=False)
+    val_df.to_csv(f"{OUT_DIR}/val.csv", index=False)
+    test_df.to_csv(f"{OUT_DIR}/test.csv", index=False)
+    df.to_csv(f"{OUT_DIR}/full_clean.csv", index=False)
+
+    print("\nRingkasan split:")
+    print(f"  Train : {len(train_df)} baris")
+    print(f"  Val   : {len(val_df)} baris")
+    print(f"  Test  : {len(test_df)} baris")
+    print(f"\nDisimpan di folder '{OUT_DIR}/'")
+
+
+if __name__ == "__main__":
+    main()

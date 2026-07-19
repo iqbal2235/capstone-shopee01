@@ -1,0 +1,171 @@
+{
+ "cells": [
+  {
+   "cell_type": "markdown",
+   "metadata": {},
+   "source": [
+    "# 01 - Exploratory Data Analysis & Preprocessing\n",
+    "\n",
+    "Capstone Project - Analisis Sentimen Ulasan Shopee\n"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "metadata": {},
+   "source": [
+    "## 1. Load Data"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "import pandas as pd\n",
+    "import numpy as np\n",
+    "import matplotlib.pyplot as plt\n",
+    "import seaborn as sns\n",
+    "import sys, os\n",
+    "sys.path.append('../src')\n",
+    "from utils import load_raw_data, preprocess_text\n",
+    "\n",
+    "df = load_raw_data('../data/raw/shopee_ulasan.csv')\n",
+    "df.head()"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "print('Jumlah baris:', len(df))\n",
+    "print(df.dtypes)\n",
+    "df.isna().sum()"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "metadata": {},
+   "source": [
+    "## 2. Analisis Kualitas Data\n",
+    "Cek missing value, duplikat, dan distribusi kelas."
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "print('Duplikat:', df.duplicated(subset=['ulasan']).sum())\n",
+    "print(df['label'].value_counts())\n",
+    "print(df['rating'].value_counts())"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "metadata": {},
+   "source": [
+    "## 3. Analisis Univariat & Multivariat"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "fig, axes = plt.subplots(1, 2, figsize=(12,4))\n",
+    "df['label'].value_counts().plot(kind='bar', ax=axes[0], title='Distribusi Label')\n",
+    "df['rating'].value_counts().sort_index().plot(kind='bar', ax=axes[1], title='Distribusi Rating')\n",
+    "plt.tight_layout()\n",
+    "plt.show()"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "df['panjang_kata'] = df['ulasan'].apply(lambda x: len(str(x).split()))\n",
+    "sns.histplot(data=df, x='panjang_kata', hue='label', bins=40)\n",
+    "plt.title('Distribusi Panjang Ulasan per Sentimen')\n",
+    "plt.show()"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "pd.crosstab(df['rating'], df['label']).plot(kind='bar', stacked=True, figsize=(7,4))\n",
+    "plt.title('Rating vs Label Sentimen')\n",
+    "plt.show()"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "metadata": {},
+   "source": [
+    "## 4. Text Cleaning & Preprocessing"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "df['ulasan_bersih'] = df['ulasan'].apply(preprocess_text)\n",
+    "df[['ulasan', 'ulasan_bersih', 'label']].head(10)"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "metadata": {},
+   "source": [
+    "## 5. Feature Engineering & Split Data\n",
+    "Dilakukan di `src/data_preprocessing.py` (TF-IDF di `src/train_model.py`). Sel di bawah menjalankan ulang pipeline yang sama."
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "!python ../src/data_preprocessing.py"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "metadata": {},
+   "source": [
+    "## 6. Lima Insight Utama\n",
+    "\n",
+    "1. Sentimen dominan positif namun proporsi negatif tetap besar (imbalance moderat).\n",
+    "2. Rating bersifat bimodal \u2014 pengguna cenderung memberi rating ekstrem (1 atau 5).\n",
+    "3. Ulasan negatif umumnya lebih panjang dan berisi keluhan detail (ongkir, voucher, OTP).\n",
+    "4. Ulasan positif cenderung singkat (\"bagus\", \"mantap\").\n",
+    "5. Distribusi panjang ulasan condong ke kanan (right-skewed) dengan ekor panjang."
+   ]
+  }
+ ],
+ "metadata": {
+  "kernelspec": {
+   "display_name": "Python 3",
+   "language": "python",
+   "name": "python3"
+  },
+  "language_info": {
+   "name": "python",
+   "version": "3.10"
+  }
+ },
+ "nbformat": 4,
+ "nbformat_minor": 5
+}

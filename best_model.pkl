@@ -1,0 +1,130 @@
+{
+ "cells": [
+  {
+   "cell_type": "markdown",
+   "metadata": {},
+   "source": [
+    "# 03 - Model Interpretation\n",
+    "\n",
+    "Menjelaskan mengapa model memprediksi sentimen tertentu, memakai feature importance bawaan model serta (opsional) LIME untuk penjelasan per-instance."
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "import joblib, numpy as np, pandas as pd\n",
+    "import sys\n",
+    "sys.path.append('../src')\n",
+    "from utils import preprocess_text\n",
+    "\n",
+    "model = joblib.load('../models/best_model.pkl')\n",
+    "vectorizer = joblib.load('../models/preprocessing.pkl')\n",
+    "feature_names = np.array(vectorizer.get_feature_names_out())\n",
+    "print(type(model).__name__)"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "metadata": {},
+   "source": [
+    "## 1. Feature Importance Global"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "if hasattr(model, 'coef_'):\n",
+    "    weights = model.coef_[0]\n",
+    "elif hasattr(model, 'feature_log_prob_'):\n",
+    "    weights = model.feature_log_prob_[1] - model.feature_log_prob_[0]\n",
+    "else:\n",
+    "    weights = model.feature_importances_\n",
+    "\n",
+    "top_pos = np.argsort(weights)[-15:][::-1]\n",
+    "top_neg = np.argsort(weights)[:15]\n",
+    "print('Top kata pendorong POSITIF:')\n",
+    "for i in top_pos:\n",
+    "    print(f'  {feature_names[i]:<20} {weights[i]:.4f}')\n",
+    "print('\\nTop kata pendorong NEGATIF:')\n",
+    "for i in top_neg:\n",
+    "    print(f'  {feature_names[i]:<20} {weights[i]:.4f}')"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "metadata": {},
+   "source": [
+    "## 2. Penjelasan per-Instance dengan LIME (opsional)\n",
+    "Membutuhkan `pip install lime`."
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "try:\n",
+    "    from lime.lime_text import LimeTextExplainer\n",
+    "\n",
+    "    explainer = LimeTextExplainer(class_names=['negatif', 'positif'])\n",
+    "\n",
+    "    def predict_proba_pipeline(texts):\n",
+    "        cleaned = [preprocess_text(t) for t in texts]\n",
+    "        X = vectorizer.transform(cleaned)\n",
+    "        return model.predict_proba(X)\n",
+    "\n",
+    "    sample_text = 'pengiriman lama banget dan cs nya lambat merespon'\n",
+    "    exp = explainer.explain_instance(sample_text, predict_proba_pipeline, num_features=8)\n",
+    "    exp.show_in_notebook(text=True)\n",
+    "except ImportError:\n",
+    "    print('Library lime belum terinstall. Jalankan: pip install lime')"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "metadata": {},
+   "source": [
+    "## 3. Penjelasan dengan SHAP (opsional)\n",
+    "Membutuhkan `pip install shap`. Untuk model linear (Logistic Regression / Naive Bayes) gunakan `shap.LinearExplainer`; untuk Random Forest gunakan `shap.TreeExplainer`."
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "try:\n",
+    "    import shap\n",
+    "\n",
+    "    if hasattr(model, 'coef_'):\n",
+    "        explainer = shap.LinearExplainer(model, vectorizer.transform(train_texts := pd.read_csv('../data/processed/train.csv')['ulasan_bersih'].fillna('')))\n",
+    "    else:\n",
+    "        explainer = shap.TreeExplainer(model)\n",
+    "    print('SHAP explainer siap digunakan \u2014 lihat dokumentasi shap untuk visualisasi lebih lanjut (shap.summary_plot, dll.)')\n",
+    "except ImportError:\n",
+    "    print('Library shap belum terinstall. Jalankan: pip install shap')"
+   ]
+  }
+ ],
+ "metadata": {
+  "kernelspec": {
+   "display_name": "Python 3",
+   "language": "python",
+   "name": "python3"
+  },
+  "language_info": {
+   "name": "python",
+   "version": "3.10"
+  }
+ },
+ "nbformat": 4,
+ "nbformat_minor": 5
+}

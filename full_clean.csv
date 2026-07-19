@@ -1,0 +1,66 @@
+{
+  "results": {
+    "Logistic Regression": {
+      "accuracy": 0.8458049886621315,
+      "precision": 0.9003690036900369,
+      "recall": 0.856140350877193,
+      "f1": 0.8776978417266187,
+      "roc_auc": 0.9194331983805668,
+      "confusion_matrix": [
+        [
+          129,
+          27
+        ],
+        [
+          41,
+          244
+        ]
+      ],
+      "best_params": {
+        "C": 5
+      }
+    },
+    "Naive Bayes": {
+      "accuracy": 0.854875283446712,
+      "precision": 0.8989169675090253,
+      "recall": 0.8736842105263158,
+      "f1": 0.8861209964412812,
+      "roc_auc": 0.9296221322537112,
+      "confusion_matrix": [
+        [
+          128,
+          28
+        ],
+        [
+          36,
+          249
+        ]
+      ],
+      "best_params": {
+        "alpha": 0.1
+      }
+    },
+    "Random Forest": {
+      "accuracy": 0.8253968253968254,
+      "precision": 0.8489932885906041,
+      "recall": 0.887719298245614,
+      "f1": 0.8679245283018868,
+      "roc_auc": 0.9023841655420604,
+      "confusion_matrix": [
+        [
+          111,
+          45
+        ],
+        [
+          32,
+          253
+        ]
+      ],
+      "best_params": {
+        "max_depth": null,
+        "n_estimators": 400
+      }
+    }
+  },
+  "best_model": "Naive Bayes"
+}

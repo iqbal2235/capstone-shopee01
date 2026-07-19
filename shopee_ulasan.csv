@@ -1,0 +1,114 @@
+{
+ "cells": [
+  {
+   "cell_type": "markdown",
+   "metadata": {},
+   "source": [
+    "# 02 - Modeling & Evaluation\n",
+    "\n",
+    "Membangun, men-tuning, dan membandingkan model klasifikasi sentimen."
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "metadata": {},
+   "source": [
+    "## 1. Load Data Hasil Preprocessing"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "import pandas as pd\n",
+    "import sys\n",
+    "sys.path.append('../src')\n",
+    "\n",
+    "train_df = pd.read_csv('../data/processed/train.csv')\n",
+    "val_df = pd.read_csv('../data/processed/val.csv')\n",
+    "test_df = pd.read_csv('../data/processed/test.csv')\n",
+    "train_df.shape, val_df.shape, test_df.shape"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "metadata": {},
+   "source": [
+    "## 2. Training & Tuning\n",
+    "Proses lengkap (TF-IDF + GridSearchCV untuk 3 model) ada di `src/train_model.py` agar reproducible dan bisa dipanggil dari app Streamlit. Jalankan sel berikut untuk melatih ulang."
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "!python ../src/train_model.py"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "metadata": {},
+   "source": [
+    "## 3. Perbandingan Performa Model"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "import json\n",
+    "with open('../models/model_results.json') as f:\n",
+    "    results = json.load(f)\n",
+    "\n",
+    "rows = []\n",
+    "for name, r in results['results'].items():\n",
+    "    rows.append({'model': name, **{k: v for k, v in r.items() if k in ['accuracy','precision','recall','f1','roc_auc']}})\n",
+    "pd.DataFrame(rows)"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "metadata": {},
+   "source": [
+    "## 4. Evaluasi Final di Data Test\n",
+    "Dilakukan di `src/evaluate_model.py` \u2014 menghasilkan metrik test, confusion matrix, dan ROC curve di folder `reports/`."
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "!python ../src/evaluate_model.py"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "metadata": {},
+   "source": [
+    "## 5. Kesimpulan Model Terbaik\n",
+    "Model terbaik dipilih berdasarkan F1-Score tertinggi pada data validasi, lalu dievaluasi sekali di data test untuk estimasi performa yang tidak bias. Lihat `models/model_comparison.md` untuk tabel lengkap dan `reports/test_metrics.json` untuk metrik final."
+   ]
+  }
+ ],
+ "metadata": {
+  "kernelspec": {
+   "display_name": "Python 3",
+   "language": "python",
+   "name": "python3"
+  },
+  "language_info": {
+   "name": "python",
+   "version": "3.10"
+  }
+ },
+ "nbformat": 4,
+ "nbformat_minor": 5
+}

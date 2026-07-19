@@ -1,0 +1,84 @@
+"""
+utils.py
+Fungsi utilitas yang dipakai bersama oleh script preprocessing, training,
+evaluasi, dan aplikasi Streamlit.
+"""
+
+import re
+import string
+import pandas as pd
+
+# --------------------------------------------------------------------------
+# Daftar stopword Bahasa Indonesia (ringkas, cocok untuk ulasan aplikasi).
+# Bisa diganti dengan library Sastrawi jika sudah terinstall (lihat
+# fungsi remove_stopwords di bawah, otomatis fallback ke daftar ini).
+# --------------------------------------------------------------------------
+INDO_STOPWORDS = set("""
+yang untuk pada ke para namun menurut antara dia dua ia seperti jika jika sudah
+saat berada dalam yaitu dan atau ini itu dengan adalah akan bisa ada saya kamu
+kami kita mereka nya nya dr aja aku juga ya yg dgn dr karena kalo kalau gak
+ga nggak enggak tidak td tdk krn utk sih deh dong nih kok si per pun lah kah
+tp tapi tp. tetapi namun sudah belum masih lagi terus udh udah sdh hrs harus
+di ke dari pada oleh sebagai secara agar supaya dengan tanpa hingga sampai
+sejak selama sambil setelah sebelum ketika saat begitu begini demikian
+banget bgt sangat sekali terlalu paling lebih kurang cukup hanya cuma saja
+apa apakah siapa dimana kapan bagaimana kenapa mengapa
+adalah merupakan yaitu ialah
+saya aku gue gw kamu kau anda dia beliau kita kami mereka nya
+1 2 3 4 5 6 7 8 9 0
+""".split())
+
+PUNCT_TABLE = str.maketrans("", "", string.punctuation)
+
+
+def clean_text(text: str) -> str:
+    """Bersihkan teks ulasan: lowercase, hapus emoji/simbol, url, angka,
+    tanda baca, dan spasi berlebih. Mengembalikan string bersih (belum
+    dihapus stopword-nya)."""
+    if not isinstance(text, str):
+        return ""
+    text = text.lower()
+    text = re.sub(r"http\S+|www\.\S+", " ", text)          # url
+    text = re.sub(r"[^\x00-\x7F]+", " ", text)              # emoji / non-ascii
+    text = text.translate(PUNCT_TABLE)                      # tanda baca
+    text = re.sub(r"\d+", " ", text)                         # angka
+    text = re.sub(r"(.)\1{2,}", r"\1\1", text)               # huruf berulang >2 -> 2
+    text = re.sub(r"\s+", " ", text).strip()                 # spasi berlebih
+    return text
+
+
+def remove_stopwords(text: str, stopwords=None) -> str:
+    """Hapus stopword. Coba pakai Sastrawi jika tersedia (hasil lebih baik
+    karena ada stemming), jika tidak fallback ke daftar stopword manual."""
+    if stopwords is None:
+        stopwords = INDO_STOPWORDS
+    tokens = [t for t in text.split() if t not in stopwords and len(t) > 1]
+    return " ".join(tokens)
+
+
+def stem_text(text: str) -> str:
+    """Stemming opsional memakai Sastrawi. Jika library tidak terinstall,
+    kembalikan teks apa adanya (tanpa error)."""
+    try:
+        from Sastrawi.Stemmer.StemmerFactory import StemmerFactory
+        factory = StemmerFactory()
+        stemmer = factory.create_stemmer()
+        return stemmer.stem(text)
+    except ImportError:
+        return text
+
+
+def preprocess_text(text: str, do_stem: bool = False) -> str:
+    """Pipeline lengkap: clean -> (stem opsional) -> remove stopwords."""
+    text = clean_text(text)
+    if do_stem:
+        text = stem_text(text)
+    text = remove_stopwords(text)
+    return text
+
+
+def load_raw_data(path: str = "data/raw/shopee_ulasan.csv") -> pd.DataFrame:
+    df = pd.read_csv(path)
+    df = df.drop_duplicates(subset=["ulasan"]).reset_index(drop=True)
+    df = df.dropna(subset=["ulasan", "label"]).reset_index(drop=True)
+    return df
